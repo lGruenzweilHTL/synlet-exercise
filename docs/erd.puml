@@ -1,6 +1,7 @@
 @startuml synlet-erd
 ' Synthetic lethality database (Oracle SQL)
-' Sources: BioGRID 5.0.263 (SL), BioGRID 4.4.225 mitab (gene names),
+' Sources: BioGRID 5.0.263 SYSTEM files (Synthetic Lethality, Synthetic Growth
+'          Defect, Negative Genetic), BioGRID 4.4.225 mitab (gene names),
 '          OMA genome pairs (orthology), SNAP G-HumanEssential (essentiality)
 
 hide circle
@@ -28,7 +29,7 @@ entity "GENE" as gene {
     biogrid_id : NUMBER(12)
 }
 
-entity "SL_PAIR" as sl_pair {
+entity "GENE_PAIR" as gene_pair {
   * pair_id : NUMBER(12) <<PK>>
   --
   * gene_a_id : NUMBER(12) <<FK>>
@@ -38,16 +39,23 @@ entity "SL_PAIR" as sl_pair {
   CHECK (gene_a_id <= gene_b_id)
 }
 
-entity "SL_EVIDENCE" as sl_evidence {
+entity "INTERACTION_EVIDENCE" as evidence {
   * biogrid_interaction_id : NUMBER(12) <<PK>>
   --
   * pair_id : NUMBER(12) <<FK>>
+  * psi_mi_id : VARCHAR2(10) <<FK>>
   * pmid : NUMBER(10) <<FK>>
   * dataset_id : NUMBER(6) <<FK>>
   * throughput : VARCHAR2(40)
     score : NUMBER
-    qualifications : VARCHAR2(1000)
+    qualifications : VARCHAR2(4000)
   * source_db : VARCHAR2(20)
+}
+
+entity "INTERACTION_TYPE" as interaction_type {
+  * psi_mi_id : VARCHAR2(10) <<PK>> (e.g. MI:2370)
+  --
+  * name : VARCHAR2(100) <<UNIQUE>>
 }
 
 entity "PUBLICATION" as publication {
@@ -93,11 +101,12 @@ entity "DATASET" as dataset {
 
 organism ||--|{ gene
 
-gene ||--o{ sl_pair : "gene A"
-gene ||--o{ sl_pair : "gene B"
-sl_pair ||--|{ sl_evidence
-publication ||--o{ sl_evidence
-dataset ||--o{ sl_evidence
+gene ||--o{ gene_pair : "gene A"
+gene ||--o{ gene_pair : "gene B"
+gene_pair ||--|{ evidence
+interaction_type ||--|{ evidence
+publication ||--o{ evidence
+dataset ||--o{ evidence
 
 gene ||--o{ orthology : "human gene"
 gene ||--o{ orthology : "ortholog"
