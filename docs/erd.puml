@@ -1,0 +1,117 @@
+@startuml synlet-erd
+' Synthetic lethality database (Oracle SQL)
+' Sources: BioGRID 5.0.263 (SL), BioGRID 4.4.225 mitab (gene names),
+'          OMA genome pairs (orthology), SNAP G-HumanEssential (essentiality)
+
+hide circle
+skinparam linetype ortho
+skinparam roundcorner 4
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+  ArrowColor #444444
+}
+
+entity "ORGANISM" as organism {
+  * taxon_id : NUMBER(10) <<PK>>
+  --
+  * scientific_name : VARCHAR2(200)
+    common_name : VARCHAR2(100)
+}
+
+entity "GENE" as gene {
+  * gene_id : NUMBER(12) <<PK>> (Entrez Gene ID)
+  --
+  * taxon_id : NUMBER(10) <<FK>>
+  * symbol : VARCHAR2(100)
+    systematic_name : VARCHAR2(100)
+    biogrid_id : NUMBER(12)
+}
+
+entity "GENE_ALIAS" as gene_alias {
+  * gene_id : NUMBER(12) <<PK, FK>>
+  * alias : VARCHAR2(200) <<PK>>
+}
+
+entity "SL_PAIR" as sl_pair {
+  * pair_id : NUMBER(12) <<PK>>
+  --
+  * gene_a_id : NUMBER(12) <<FK>>
+  * gene_b_id : NUMBER(12) <<FK>>
+  ..
+  UNIQUE (gene_a_id, gene_b_id)
+  CHECK (gene_a_id <= gene_b_id)
+}
+
+entity "SL_EVIDENCE" as sl_evidence {
+  * biogrid_interaction_id : NUMBER(12) <<PK>>
+  --
+  * pair_id : NUMBER(12) <<FK>>
+  * pmid : NUMBER(10) <<FK>>
+  * dataset_id : NUMBER(6) <<FK>>
+  * throughput : VARCHAR2(40)
+    score : NUMBER
+    qualifications : VARCHAR2(1000)
+  * source_db : VARCHAR2(20)
+}
+
+entity "PUBLICATION" as publication {
+  * pmid : NUMBER(10) <<PK>>
+  --
+    first_author : VARCHAR2(200)
+    pub_year : NUMBER(4)
+}
+
+entity "ORTHOLOGY" as orthology {
+  * human_gene_id : NUMBER(12) <<PK, FK>>
+  * ortholog_gene_id : NUMBER(12) <<PK, FK>>
+  --
+  * relation_type : VARCHAR2(3)
+  * dataset_id : NUMBER(6) <<FK>>
+  ..
+  CHECK (relation_type IN ('1:1','1:n','m:1','m:n'))
+}
+
+entity "ESSENTIALITY" as essentiality {
+  * gene_id : NUMBER(12) <<PK, FK>>
+  --
+  * is_essential : CHAR(1)
+  * dataset_id : NUMBER(6) <<FK>>
+  ..
+  CHECK (is_essential IN ('Y','N'))
+}
+
+entity "ESSENTIALITY_PUBLICATION" as ess_pub {
+  * gene_id : NUMBER(12) <<PK, FK>>
+  * pmid : NUMBER(10) <<PK, FK>>
+}
+
+entity "DATASET" as dataset {
+  * dataset_id : NUMBER(6) <<PK>>
+  --
+  * provider : VARCHAR2(50)
+  * name : VARCHAR2(200)
+    version : VARCHAR2(50)
+    url : VARCHAR2(500)
+    retrieved_on : DATE
+}
+
+organism ||--|{ gene
+gene ||--o{ gene_alias
+
+gene ||--o{ sl_pair : "gene A"
+gene ||--o{ sl_pair : "gene B"
+sl_pair ||--|{ sl_evidence
+publication ||--o{ sl_evidence
+dataset ||--o{ sl_evidence
+
+gene ||--o{ orthology : "human gene"
+gene ||--o{ orthology : "ortholog"
+dataset ||--o{ orthology
+
+gene ||--o| essentiality
+essentiality ||--|{ ess_pub
+publication ||--o{ ess_pub
+dataset ||--o{ essentiality
+
+@enduml
