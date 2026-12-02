@@ -28,11 +28,6 @@ entity "GENE" as gene {
     biogrid_id : NUMBER(12)
 }
 
-entity "GENE_ALIAS" as gene_alias {
-  * gene_id : NUMBER(12) <<PK, FK>>
-  * alias : VARCHAR2(200) <<PK>>
-}
-
 entity "SL_PAIR" as sl_pair {
   * pair_id : NUMBER(12) <<PK>>
   --
@@ -97,7 +92,6 @@ entity "DATASET" as dataset {
 }
 
 organism ||--|{ gene
-gene ||--o{ gene_alias
 
 gene ||--o{ sl_pair : "gene A"
 gene ||--o{ sl_pair : "gene B"
