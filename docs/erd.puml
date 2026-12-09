@@ -1,114 +1,87 @@
 @startuml synlet-erd
-' Synthetic lethality database (Oracle SQL)
-' Sources: BioGRID 5.0.263 SYSTEM files (Synthetic Lethality, Synthetic Growth
-'          Defect, Negative Genetic), BioGRID 4.4.225 mitab (gene names),
-'          OMA genome pairs (orthology), SNAP G-HumanEssential (essentiality)
-
 hide circle
-skinparam linetype ortho
-skinparam roundcorner 4
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #444444
-  ArrowColor #444444
-}
 
 entity "ORGANISM" as organism {
-  * taxon_id : NUMBER(10) <<PK>>
+  * taxon_id <<PK>>
   --
-  * scientific_name : VARCHAR2(200)
-    common_name : VARCHAR2(100)
+  * scientific_name
+    common_name
 }
 
 entity "GENE" as gene {
-  * gene_id : NUMBER(12) <<PK>> (Entrez Gene ID)
+  * gene_id <<PK>> (Entrez Gene ID)
   --
-  * taxon_id : NUMBER(10) <<FK>>
-  * symbol : VARCHAR2(100)
-    systematic_name : VARCHAR2(100)
-    biogrid_id : NUMBER(12)
-}
-
-entity "GENE_PAIR" as gene_pair {
-  * pair_id : NUMBER(12) <<PK>>
-  --
-  * gene_a_id : NUMBER(12) <<FK>>
-  * gene_b_id : NUMBER(12) <<FK>>
-  ..
-  UNIQUE (gene_a_id, gene_b_id)
-  CHECK (gene_a_id <= gene_b_id)
+  * taxon_id <<FK>>
+  * symbol
+    systematic_name
+    biogrid_id
 }
 
 entity "INTERACTION_EVIDENCE" as evidence {
-  * biogrid_interaction_id : NUMBER(12) <<PK>>
+  * biogrid_interaction_id <<PK>>
   --
-  * pair_id : NUMBER(12) <<FK>>
-  * psi_mi_id : VARCHAR2(10) <<FK>>
-  * pmid : NUMBER(10) <<FK>>
-  * dataset_id : NUMBER(6) <<FK>>
-  * throughput : VARCHAR2(40)
-    score : NUMBER
-    qualifications : VARCHAR2(4000)
-  * source_db : VARCHAR2(20)
+  * gene_a_id <<FK>>
+  * gene_b_id <<FK>>
+  * interaction_type_id <<FK>>
+  * pmid <<FK>>
+  * dataset_id <<FK>>
+  * throughput
+    score
+    qualifications
+  * source_db
 }
 
 entity "INTERACTION_TYPE" as interaction_type {
-  * psi_mi_id : VARCHAR2(10) <<PK>> (e.g. MI:2370)
+  * interaction_type_id <<PK>>
   --
-  * name : VARCHAR2(100) <<UNIQUE>>
+  * name <<UNIQUE>>
 }
 
 entity "PUBLICATION" as publication {
-  * pmid : NUMBER(10) <<PK>>
+  * pmid <<PK>>
   --
-    first_author : VARCHAR2(200)
-    pub_year : NUMBER(4)
+    first_author
+    pub_year
 }
 
 entity "ORTHOLOGY" as orthology {
-  * human_gene_id : NUMBER(12) <<PK, FK>>
-  * ortholog_gene_id : NUMBER(12) <<PK, FK>>
+  * human_gene_id <<PK, FK>>
+  * ortholog_gene_id <<PK, FK>>
   --
-  * relation_type : VARCHAR2(3)
-  * dataset_id : NUMBER(6) <<FK>>
-  ..
-  CHECK (relation_type IN ('1:1','1:n','m:1','m:n'))
+  * dataset_id <<FK>>
 }
 
 entity "ESSENTIALITY" as essentiality {
-  * gene_id : NUMBER(12) <<PK, FK>>
+  * gene_id <<PK, FK>>
   --
-  * is_essential : CHAR(1)
-  * dataset_id : NUMBER(6) <<FK>>
-  ..
-  CHECK (is_essential IN ('Y','N'))
+  * is_essential
+  * dataset_id <<FK>>
 }
 
 entity "ESSENTIALITY_PUBLICATION" as ess_pub {
-  * gene_id : NUMBER(12) <<PK, FK>>
-  * pmid : NUMBER(10) <<PK, FK>>
+  * gene_id <<PK, FK>>
+  * pmid <<PK, FK>>
 }
 
 entity "DATASET" as dataset {
-  * dataset_id : NUMBER(6) <<PK>>
+  * dataset_id <<PK>>
   --
-  * provider : VARCHAR2(50)
-  * name : VARCHAR2(200)
-    version : VARCHAR2(50)
-    url : VARCHAR2(500)
-    retrieved_on : DATE
+  * provider
+  * name
+    version
+    url
+    retrieved_on
 }
 
-organism ||--|{ gene
+organism ||--o{ gene
 
-gene ||--o{ gene_pair : "gene A"
-gene ||--o{ gene_pair : "gene B"
-gene_pair ||--|{ evidence
-interaction_type ||--|{ evidence
+gene ||--o{ evidence : "gene A"
+gene ||--o{ evidence : "gene B"
+interaction_type ||--o{ evidence
 publication ||--o{ evidence
 dataset ||--o{ evidence
 
-gene ||--o{ orthology : "human gene"
+gene ||--o{ orthology : "human"
 gene ||--o{ orthology : "ortholog"
 dataset ||--o{ orthology
 
